@@ -110,9 +110,38 @@ footer{margin-top:34px;font-size:.8rem;opacity:.55;letter-spacing:.04em}
 @keyframes beat{50%{box-shadow:0 12px 34px -6px rgba(168,32,44,.95),0 0 0 10px rgba(255,217,142,.18),inset 0 1px 0 rgba(255,255,255,.25)}}
 #ytbox{position:fixed;right:0;bottom:0;width:1px;height:1px;overflow:hidden;pointer-events:none;z-index:1}
 @media (prefers-reduced-motion: reduce){.music-btn.playing{animation:none}}
+.splash{
+  position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(120% 80% at 50% 18%,#16324f 0%,#0a1422 55%,#05090f 100%);
+  transition:opacity .9s ease,visibility .9s;
+}
+.splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.splash .star{font-size:2rem;color:#ffd98e;filter:drop-shadow(0 0 16px #ffcf7a);animation:twinkle 2.6s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.55;transform:scale(.92)}}
+.splash h1{
+  font-family:Fraunces,serif;font-weight:600;font-size:clamp(2.6rem,10vw,4rem);margin:10px 0 6px;
+  background:linear-gradient(180deg,#fff 20%,#ffd98e 85%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 28px rgba(255,207,122,.4));
+}
+.splash p{opacity:.8;font-size:1.05rem;max-width:30ch;margin:0 auto}
+.splash .enter{
+  margin-top:34px;font-size:1.15rem;padding:16px 38px;
+  animation:glow 2.2s ease-in-out infinite;
+}
+@keyframes glow{50%{box-shadow:0 14px 40px -8px rgba(168,32,44,.95),0 0 0 12px rgba(255,217,142,.12)}}
+@media (prefers-reduced-motion: reduce){.splash .star,.splash .enter{animation:none}}
 </style>
 </head>
 <body>
+<div class="splash" id="splash">
+  <div>
+    <div class="star">✦</div>
+    <h1>Feliz Navidad</h1>
+    <p>Nuestro árbol de los recuerdos</p>
+    <button class="btn enter" id="enterBtn">Abrir el regalo 🎁</button>
+  </div>
+</div>
 <canvas id="snow"></canvas>
 <main>
   <header class="hero">
@@ -300,6 +329,7 @@ const VIDEO_ID = "m4qoDcs6YYo";
 const START_SEC = 12;
 const musicBtn = $("musicBtn");
 let yt = null, ytReady = false, playing = false, userPaused = false;
+let userEntered = false; /* la música solo puede sonar tras pulsar "Abrir el regalo" */
 function mark(){
   musicBtn.classList.toggle("playing", playing);
   musicBtn.textContent = playing ? "🔇" : "🎵";
@@ -320,8 +350,7 @@ function startMusic(){
       events: {
         onReady: () => {
           ytReady = true;
-          /* autoplay silenciado permitido → intentamos sonido enseguida y al primer gesto */
-          try { yt.setVolume(55); yt.seekTo(START_SEC, true); yt.unMute(); yt.playVideo(); } catch (e) {}
+          if (userEntered) startMusic();
         },
         onStateChange: e => {
           playing = e.data === YT.PlayerState.PLAYING;
@@ -333,12 +362,17 @@ function startMusic(){
     });
   };
 })();
-/* El navegador exige un gesto para el sonido: CUALQUIER toque/scroll/tecla lo intenta (sin "once":
-   si el gesto llega antes de que el reproductor esté listo, se reintenta con el siguiente) */
-function kick(){ if (userPaused || playing || !ytReady) return; startMusic(); }
+/* Una vez dentro: cualquier toque/scroll/tecla reintenta si hiciera falta (listeners persistentes) */
+function kick(){ if (userPaused || playing || !ytReady || !userEntered) return; startMusic(); }
 ["pointerdown","touchstart","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { passive: true }));
-/* Reintentos suave tras cargar, por si el autoplay inicial fue bloqueado */
-setInterval(() => { if (!playing && !userPaused && ytReady) startMusic(); }, 3000);
+/* Reintento suave cada 3 s una vez dentro, por si el navegador bloqueó el primer intento */
+setInterval(() => { if (userEntered && !playing && !userPaused && ytReady) startMusic(); }, 3000);
+/* Panel de bienvenida: al entrar se desvanece y arranca la canción (gesto real = permitido) */
+$("enterBtn").onclick = () => {
+  userEntered = true;
+  $("splash").classList.add("hidden");
+  startMusic();
+};
 musicBtn.onclick = () => {
   if (!ytReady) { musicBtn.textContent = "⏳"; return; }
   if (playing) { userPaused = true; yt.pauseVideo(); }
