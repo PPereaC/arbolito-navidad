@@ -108,7 +108,7 @@ footer{margin-top:34px;font-size:.8rem;opacity:.55;letter-spacing:.04em}
 .music-btn:active{transform:scale(.94)}
 .music-btn.playing{animation:beat 1.6s ease-in-out infinite}
 @keyframes beat{50%{box-shadow:0 12px 34px -6px rgba(168,32,44,.95),0 0 0 10px rgba(255,217,142,.18),inset 0 1px 0 rgba(255,255,255,.25)}}
-#ytbox{position:fixed;left:-9999px;top:0;width:200px;height:112px;opacity:0;pointer-events:none}
+#ytbox{position:fixed;right:0;bottom:0;width:1px;height:1px;overflow:hidden;pointer-events:none;z-index:1}
 @media (prefers-reduced-motion: reduce){.music-btn.playing{animation:none}}
 </style>
 </head>
@@ -299,7 +299,16 @@ snow(0);
 const VIDEO_ID = "m4qoDcs6YYo";
 const START_SEC = 12;
 const musicBtn = $("musicBtn");
-let yt = null, ytReady = false, playing = false;
+let yt = null, ytReady = false, playing = false, userPaused = false;
+function mark(){
+  musicBtn.classList.toggle("playing", playing);
+  musicBtn.textContent = playing ? "🔇" : "🎵";
+  musicBtn.title = playing ? "Silenciar / pausar" : "Poner música de Navidad";
+}
+function startMusic(){
+  if (!ytReady) return;
+  try { yt.unMute(); yt.setVolume(55); yt.seekTo(START_SEC, true); yt.playVideo(); } catch (e) {}
+}
 (function loadYT(){
   const tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
@@ -307,35 +316,30 @@ let yt = null, ytReady = false, playing = false;
   window.onYouTubeIframeAPIReady = () => {
     yt = new YT.Player("ytbox", {
       videoId: VIDEO_ID,
-      playerVars: { autoplay: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, modestbranding: 1 },
+      playerVars: { autoplay: 1, mute: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, playsinline: 1, origin: "https://ppereac.github.io" },
       events: {
         onReady: () => {
           ytReady = true;
-          try { yt.setVolume(55); yt.seekTo(START_SEC, true); yt.playVideo(); } catch (e) {}
+          /* autoplay silenciado permitido → intentamos sonido enseguida y al primer gesto */
+          try { yt.setVolume(55); yt.seekTo(START_SEC, true); yt.unMute(); yt.playVideo(); } catch (e) {}
         },
         onStateChange: e => {
           playing = e.data === YT.PlayerState.PLAYING;
-          musicBtn.classList.toggle("playing", playing);
-          musicBtn.textContent = playing ? "🔇" : "🎵";
-          musicBtn.title = playing ? "Silenciar / pausar" : "Poner música de Navidad";
+          if (playing) { try { yt.unMute(); yt.setVolume(55); } catch (err) {} }
+          mark();
           if (e.data === YT.PlayerState.ENDED) { try { yt.seekTo(START_SEC, true); yt.playVideo(); } catch (err) {} }
-          if (e.data === YT.PlayerState.PAUSED && !userPaused) { /* autoplay bloqueado: reintentar al primer gesto */ }
         }
       }
     });
   };
 })();
-let userPaused = false;
-/* Autoplay: en móviles el navegador exige un primer gesto; en cuanto toques/scrollées arranca desde el segundo 12 */
-function kick(){
-  if (!ytReady || playing) return;
-  try { yt.seekTo(START_SEC, true); yt.unMute(); yt.playVideo(); } catch (e) {}
-}
-["pointerdown","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { once: true, passive: true }));
+/* Los navegadores con música requieren un primer gesto: cualquier toque/scroll arranca desde el seg 12 */
+function kick(){ if (!playing) startMusic(); }
+["pointerdown","touchstart","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { once: true, passive: true }));
 musicBtn.onclick = () => {
   if (!ytReady) { musicBtn.textContent = "⏳"; return; }
   if (playing) { userPaused = true; yt.pauseVideo(); }
-  else { userPaused = false; yt.seekTo(START_SEC, true); yt.playVideo(); }
+  else { userPaused = false; startMusic(); }
 };
 </script>
 </body>
