@@ -297,6 +297,7 @@ snow(0);
 
 /* ===== Música: David Bisbal - Todo Es Posible En Navidad ===== */
 const VIDEO_ID = "m4qoDcs6YYo";
+const START_SEC = 12;
 const musicBtn = $("musicBtn");
 let yt = null, ytReady = false, playing = false;
 (function loadYT(){
@@ -306,22 +307,35 @@ let yt = null, ytReady = false, playing = false;
   window.onYouTubeIframeAPIReady = () => {
     yt = new YT.Player("ytbox", {
       videoId: VIDEO_ID,
-      playerVars: { autoplay: 0, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, modestbranding: 1 },
+      playerVars: { autoplay: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, modestbranding: 1 },
       events: {
-        onReady: () => { ytReady = true; },
+        onReady: () => {
+          ytReady = true;
+          try { yt.setVolume(55); yt.seekTo(START_SEC, true); yt.playVideo(); } catch (e) {}
+        },
         onStateChange: e => {
           playing = e.data === YT.PlayerState.PLAYING;
           musicBtn.classList.toggle("playing", playing);
           musicBtn.textContent = playing ? "🔇" : "🎵";
           musicBtn.title = playing ? "Silenciar / pausar" : "Poner música de Navidad";
+          if (e.data === YT.PlayerState.ENDED) { try { yt.seekTo(START_SEC, true); yt.playVideo(); } catch (err) {} }
+          if (e.data === YT.PlayerState.PAUSED && !userPaused) { /* autoplay bloqueado: reintentar al primer gesto */ }
         }
       }
     });
   };
 })();
+let userPaused = false;
+/* Autoplay: en móviles el navegador exige un primer gesto; en cuanto toques/scrollées arranca desde el segundo 12 */
+function kick(){
+  if (!ytReady || playing) return;
+  try { yt.seekTo(START_SEC, true); yt.unMute(); yt.playVideo(); } catch (e) {}
+}
+["pointerdown","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { once: true, passive: true }));
 musicBtn.onclick = () => {
   if (!ytReady) { musicBtn.textContent = "⏳"; return; }
-  playing ? (yt.pauseVideo(), playing = false, musicBtn.classList.remove("playing"), musicBtn.textContent = "🎵") : yt.playVideo();
+  if (playing) { userPaused = true; yt.pauseVideo(); }
+  else { userPaused = false; yt.seekTo(START_SEC, true); yt.playVideo(); }
 };
 </script>
 </body>
