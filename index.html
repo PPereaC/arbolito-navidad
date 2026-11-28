@@ -134,6 +134,14 @@ footer{margin-top:34px;font-size:.8rem;opacity:.55;letter-spacing:.04em}
 </style>
 </head>
 <body>
+<div class="splash" id="splash">
+  <div>
+    <div class="star">✦</div>
+    <h1>Feliz Navidad</h1>
+    <p>Nuestro árbol de los recuerdos</p>
+    <button class="btn enter" id="enterBtn">Abrir el regalo 🎁</button>
+  </div>
+</div>
 <canvas id="snow"></canvas>
 <main>
   <header class="hero">
@@ -321,7 +329,7 @@ const VIDEO_ID = "m4qoDcs6YYo";
 const START_SEC = 12;
 const musicBtn = $("musicBtn");
 let yt = null, ytReady = false, playing = false, userPaused = false;
-let userEntered = true; /* sin panel de bienvenida: la música arranca sola al cargar */
+let userEntered = false; /* la música solo puede sonar tras pulsar "Abrir el regalo" */
 function mark(){
   musicBtn.classList.toggle("playing", playing);
   musicBtn.textContent = playing ? "🔇" : "🎵";
@@ -338,15 +346,16 @@ function startMusic(){
   window.onYouTubeIframeAPIReady = () => {
     yt = new YT.Player("ytbox", {
       videoId: VIDEO_ID,
-      playerVars: { autoplay: 1, mute: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, playsinline: 1, origin: "https://ppereac.github.io" },
+      playerVars: { autoplay: 0, mute: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, playsinline: 1, origin: "https://ppereac.github.io" },
       events: {
         onReady: () => {
           ytReady = true;
-          startMusic();
+          if (userEntered) startMusic();
         },
         onStateChange: e => {
           playing = e.data === YT.PlayerState.PLAYING;
-          if (playing) { try { yt.unMute(); yt.setVolume(55); } catch (err) {} }
+          if (playing && userEntered) { try { yt.unMute(); yt.setVolume(55); } catch (err) {} }
+          if (playing && !userEntered) { try { yt.pauseVideo(); } catch (err) {} } /* silencio hasta abrir el regalo */
           mark();
           if (e.data === YT.PlayerState.ENDED) { try { yt.seekTo(START_SEC, true); yt.playVideo(); } catch (err) {} }
         }
@@ -359,6 +368,12 @@ function kick(){ if (userPaused || playing || !ytReady || !userEntered) return; 
 ["pointerdown","touchstart","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { passive: true }));
 /* Reintento suave cada 3 s una vez dentro, por si el navegador bloqueó el primer intento */
 setInterval(() => { if (userEntered && !playing && !userPaused && ytReady) startMusic(); }, 3000);
+/* Panel de bienvenida: al entrar se desvanece y arranca la canción (gesto real = permitido) */
+$("enterBtn").onclick = () => {
+  userEntered = true;
+  $("splash").classList.add("hidden");
+  startMusic();
+};
 musicBtn.onclick = () => {
   if (!ytReady) { musicBtn.textContent = "⏳"; return; }
   if (playing) { userPaused = true; yt.pauseVideo(); }
