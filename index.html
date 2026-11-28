@@ -38,7 +38,7 @@ h1,h2,.num{font-family:Fraunces,Georgia,serif;font-weight:600}
 .scene{
   position:relative;width:100%;aspect-ratio:4/5;margin:22px 0 8px;
   border-radius:26px;overflow:hidden;
-  background:radial-gradient(90% 60% at 50% 88%,rgba(255,180,90,.14),transparent 60%);
+  background:linear-gradient(180deg,#0e1c30,#0a1526);
   border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);
 }
 .scene canvas{width:100%;height:100%;display:block}
@@ -150,26 +150,48 @@ let seed = 7;
 const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const base = document.createElement("canvas"); base.width = 800; base.height = 1000;
 const b = base.getContext("2d");
-const glow = b.createRadialGradient(400,930,10,400,930,330);
-glow.addColorStop(0,"#ffb45a55"); glow.addColorStop(1,"#ffb45a00");
-b.fillStyle = glow; b.fillRect(0,600,800,400);
-b.fillStyle = "#4a2d1b"; b.fillRect(374,780,52,110);
-b.fillStyle = "#7c4a2b"; b.beginPath(); b.moveTo(300,870); b.lineTo(500,870); b.lineTo(470,970); b.lineTo(330,970); b.fill();
-b.fillStyle = "#99603a"; b.fillRect(290,855,220,28);
-const greens = ["#0d2c1c","#14412a","#1d5636","#2b6d42","#4a8a57"];
+
+/* Sombra suave en el suelo (sin fogonazos) */
+b.fillStyle = "rgba(0,0,0,.28)";
+b.beginPath(); b.ellipse(400, 952, 205, 24, 0, 0, 7); b.fill();
+
+/* Maceta de terracota con luz y sombra */
+b.fillStyle = "#8f4a35"; b.beginPath(); b.moveTo(320,872); b.lineTo(480,872); b.lineTo(462,952); b.lineTo(338,952); b.closePath(); b.fill();
+b.fillStyle = "rgba(0,0,0,.18)"; b.beginPath(); b.moveTo(432,872); b.lineTo(480,872); b.lineTo(462,952); b.lineTo(420,952); b.closePath(); b.fill();
+b.fillStyle = "#a4593f"; b.fillRect(310,858,180,26);
+b.fillStyle = "rgba(255,255,255,.14)"; b.fillRect(310,858,180,6);
+
+/* Tronco */
+b.fillStyle = "#5a3a22"; b.fillRect(384,782,32,84);
+
+/* Copa: conos superpuestos con sombreado lateral (volumen natural) */
+for (let t = 0; t < 7; t++) {
+  const k = t / 6;
+  const yTop = 58 + k * 620;
+  const halfW = 36 + k * 252;
+  const yBot = yTop + 200 - k * 34;
+  const grad = b.createLinearGradient(400 - halfW, 0, 400 + halfW, 0);
+  grad.addColorStop(0, "#0c2016"); grad.addColorStop(.42, "#1b4429"); grad.addColorStop(.60, "#256038"); grad.addColorStop(1, "#112e1d");
+  b.fillStyle = grad;
+  b.beginPath(); b.moveTo(400, yTop); b.lineTo(400 + halfW, yBot); b.lineTo(400 - halfW, yBot); b.closePath(); b.fill();
+}
+
+/* Agujas: densas, con caída hacia fuera y abajo */
+const greens = ["#0e2418","#163823","#1e4c2e","#28603b","#357347","#418852"];
 b.lineCap = "round";
-for (let i = 0; i < 1500; i++) {
-  const t = i / 1500, y = 830 - t * 730;
-  const half = 300 * (1 - t) * (.82 + .18 * Math.abs(Math.sin(t * 22))) + 14;
+for (let i = 0; i < 2600; i++) {
+  const k = rnd();
+  const y = 64 + k * 758;
+  const half = 22 + ((y - 64) / 758) * 268;
   const x = 400 + (rnd() * 2 - 1) * half;
-  const side = x < 400 ? -1 : 1;
-  const len = 24 + rnd() * 30, ex = x + side * len, ey = y + rnd() * 22;
-  b.strokeStyle = greens[Math.floor(rnd() * 5)];
-  b.lineWidth = 2;
-  for (let n = 0; n < 12; n++) {
-    const k = n / 12, px = x + (ex - x) * k, py = y + (ey - y) * k;
-    b.beginPath(); b.moveTo(px,py); b.lineTo(px + side * rnd() * 14, py + (n % 2 ? 1 : -1) * (5 + rnd() * 9)); b.stroke();
-  }
+  const depth = rnd();
+  b.strokeStyle = greens[Math.min(5, Math.floor((1 - k) * 2 + depth * 3.6))];
+  b.lineWidth = 1.5 + depth;
+  const len = 9 + rnd() * 19;
+  const dir = rnd() < .5 ? -1 : 1;
+  b.beginPath(); b.moveTo(x, y);
+  b.lineTo(x + dir * len * (.55 + rnd() * .45), y + len * (.45 + rnd() * .55));
+  b.stroke();
 }
 const lights = Array.from({length:90}, () => {
   const t = rnd() * .95;
