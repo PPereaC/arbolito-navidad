@@ -29,8 +29,8 @@ p.sub{opacity:.75;margin-top:8px}
 .btn{font:700 1rem Nunito,sans-serif;background:#a8202c;color:#fff;border:0;border-radius:99px;padding:13px 24px;margin-top:14px;cursor:pointer}
 dialog{margin:auto;width:min(92vw,400px);max-height:90vh;border:0;border-radius:20px;background:#fbf6ec;color:#241a14;padding:16px;text-align:center}
 dialog::backdrop{background:#000c}
-.photo{width:100%;aspect-ratio:1;border-radius:12px;background:#e6dccb;display:grid;place-items:center;overflow:hidden;color:#7a6a55;padding:0}
-.photo img{width:100%;height:100%;object-fit:contain}
+.photo{width:100%;border-radius:12px;background:#e6dccb;display:grid;place-items:center;overflow:hidden;color:#7a6a55;padding:0}
+.photo img{width:100%;height:auto;display:block}
 dialog h2{margin:14px 0 6px}
 audio{width:100%;margin-top:12px}
 </style>
@@ -138,8 +138,7 @@ drawTree(0);
 /* Bolas */
 const spots = [[50,23],[40,36],[61,43],[34,54],[52,60],[70,69],[30,73]];
 const colors = ["#c9202f","#d9a02b","#2563b8","#a42a7a","#c9202f","#17877a","#d9a02b"];
-let seen = new Set();
-try { seen = new Set(JSON.parse(localStorage.getItem("vistos") || "[]")); } catch (e) {}
+let seen = new Set(); /* progreso efímero: se reinicia a cero con cada recarga de la página */
 const progress = () => $("progress").textContent = `${seen.size} de ${CONFIG.recuerdos.length} recuerdos abiertos` + (seen.size === CONFIG.recuerdos.length ? " ✨" : "");
 
 function show(titulo, texto, foto, audio) {
@@ -159,7 +158,6 @@ CONFIG.recuerdos.slice(0, spots.length).forEach((r, i) => {
   el.setAttribute("aria-label", "Abrir recuerdo: " + r.titulo);
   el.onclick = () => {
     seen.add(i); el.classList.add("seen"); progress();
-    try { localStorage.setItem("vistos", JSON.stringify([...seen])); } catch (e) {}
     show(r.titulo, r.texto, r.foto, r.audio);
   };
   $("scene").append(el);
