@@ -98,6 +98,18 @@ dialog p{color:#4a3a2c;line-height:1.5}
 .btn:active{transform:scale(.97)}
 .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 footer{margin-top:34px;font-size:.8rem;opacity:.55;letter-spacing:.04em}
+.music-btn{
+  position:fixed;right:18px;bottom:18px;z-index:50;width:54px;height:54px;border:0;border-radius:50%;
+  font-size:1.5rem;cursor:pointer;color:#fff;background:linear-gradient(160deg,var(--red),#6d121b);
+  box-shadow:0 12px 30px -8px rgba(168,32,44,.75),inset 0 1px 0 rgba(255,255,255,.25);
+  display:grid;place-items:center;transition:transform .18s ease;
+}
+.music-btn:hover{transform:scale(1.08)}
+.music-btn:active{transform:scale(.94)}
+.music-btn.playing{animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 12px 34px -6px rgba(168,32,44,.95),0 0 0 10px rgba(255,217,142,.18),inset 0 1px 0 rgba(255,255,255,.25)}}
+#ytbox{position:fixed;left:-9999px;top:0;width:200px;height:112px;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion: reduce){.music-btn.playing{animation:none}}
 </style>
 </head>
 <body>
@@ -124,6 +136,9 @@ footer{margin-top:34px;font-size:.8rem;opacity:.55;letter-spacing:.04em}
 
   <footer>Hecho con ❤️ para estas fiestas · 2026</footer>
 </main>
+
+<button class="music-btn" id="musicBtn" aria-label="Poner o pausar la canción de Navidad" title="Música de Navidad">🎵</button>
+<div id="ytbox" aria-hidden="true"></div>
 
 <dialog id="dlg">
   <div class="photo" id="dPhoto"></div>
@@ -279,6 +294,35 @@ function snow(ms) {
   if (!calm) requestAnimationFrame(snow);
 }
 snow(0);
+
+/* ===== Música: David Bisbal - Todo Es Posible En Navidad ===== */
+const VIDEO_ID = "m4qoDcs6YYo";
+const musicBtn = $("musicBtn");
+let yt = null, ytReady = false, playing = false;
+(function loadYT(){
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.append(tag);
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player("ytbox", {
+      videoId: VIDEO_ID,
+      playerVars: { autoplay: 0, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => { ytReady = true; },
+        onStateChange: e => {
+          playing = e.data === YT.PlayerState.PLAYING;
+          musicBtn.classList.toggle("playing", playing);
+          musicBtn.textContent = playing ? "🔇" : "🎵";
+          musicBtn.title = playing ? "Silenciar / pausar" : "Poner música de Navidad";
+        }
+      }
+    });
+  };
+})();
+musicBtn.onclick = () => {
+  if (!ytReady) { musicBtn.textContent = "⏳"; return; }
+  playing ? (yt.pauseVideo(), playing = false, musicBtn.classList.remove("playing"), musicBtn.textContent = "🎵") : yt.playVideo();
+};
 </script>
 </body>
 </html>
