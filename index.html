@@ -73,7 +73,18 @@ dialog{
   background:#fbf6ec;color:#241a14;padding:22px 20px 18px;text-align:center;
   box-shadow:0 30px 80px -20px rgba(0,0,0,.8);
 }
-dialog::backdrop{background:rgba(4,8,14,.72);backdrop-filter:blur(4px)}
+dialog::backdrop{background:rgba(4,8,14,.72);backdrop-filter:blur(4px);animation:bdFade .38s ease}
+@keyframes bdFade{from{opacity:0}to{opacity:1}}
+@keyframes dlgPop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+dialog[open]{animation:dlgPop .38s cubic-bezier(.22,.9,.32,1.12)}
+@keyframes popIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+dialog[open] .photo,dialog[open] #dTitle,dialog[open] #dText,dialog[open] #dAudio,dialog[open] form{animation:popIn .45s ease both}
+dialog[open] #dTitle{animation-delay:.06s}
+dialog[open] #dText{animation-delay:.1s}
+dialog[open] form{animation-delay:.14s}
+@media (prefers-reduced-motion: reduce){
+ dialog[open],dialog::backdrop,dialog[open] .photo,dialog[open] #dTitle,dialog[open] #dText,dialog[open] #dAudio,dialog[open] form{animation:none}
+}
 .photo{width:100%;border-radius:16px;background:#ece2d2;display:grid;place-items:center;overflow:hidden;color:#7a6a55}
 .photo img{width:100%;height:auto;display:block}
 dialog h2{font-family:Fraunces,serif;margin:16px 0 6px;color:#5c1420}
