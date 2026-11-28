@@ -333,9 +333,12 @@ function startMusic(){
     });
   };
 })();
-/* Los navegadores con música requieren un primer gesto: cualquier toque/scroll arranca desde el seg 12 */
-function kick(){ if (!playing) startMusic(); }
-["pointerdown","touchstart","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { once: true, passive: true }));
+/* El navegador exige un gesto para el sonido: CUALQUIER toque/scroll/tecla lo intenta (sin "once":
+   si el gesto llega antes de que el reproductor esté listo, se reintenta con el siguiente) */
+function kick(){ if (userPaused || playing || !ytReady) return; startMusic(); }
+["pointerdown","touchstart","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { passive: true }));
+/* Reintentos suave tras cargar, por si el autoplay inicial fue bloqueado */
+setInterval(() => { if (!playing && !userPaused && ytReady) startMusic(); }, 3000);
 musicBtn.onclick = () => {
   if (!ytReady) { musicBtn.textContent = "⏳"; return; }
   if (playing) { userPaused = true; yt.pauseVideo(); }
