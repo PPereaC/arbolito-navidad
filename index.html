@@ -346,7 +346,7 @@ function startMusic(){
   window.onYouTubeIframeAPIReady = () => {
     yt = new YT.Player("ytbox", {
       videoId: VIDEO_ID,
-      playerVars: { autoplay: 1, mute: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, playsinline: 1, origin: "https://ppereac.github.io" },
+      playerVars: { autoplay: 0, mute: 1, start: START_SEC, loop: 1, playlist: VIDEO_ID, controls: 0, rel: 0, playsinline: 1, origin: "https://ppereac.github.io" },
       events: {
         onReady: () => {
           ytReady = true;
@@ -354,7 +354,8 @@ function startMusic(){
         },
         onStateChange: e => {
           playing = e.data === YT.PlayerState.PLAYING;
-          if (playing) { try { yt.unMute(); yt.setVolume(55); } catch (err) {} }
+          if (playing && userEntered) { try { yt.unMute(); yt.setVolume(55); } catch (err) {} }
+          if (playing && !userEntered) { try { yt.pauseVideo(); } catch (err) {} } /* silencio hasta abrir el regalo */
           mark();
           if (e.data === YT.PlayerState.ENDED) { try { yt.seekTo(START_SEC, true); yt.playVideo(); } catch (err) {} }
         }
