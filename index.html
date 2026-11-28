@@ -134,14 +134,6 @@ footer{margin-top:34px;font-size:.8rem;opacity:.55;letter-spacing:.04em}
 </style>
 </head>
 <body>
-<div class="splash" id="splash">
-  <div>
-    <div class="star">✦</div>
-    <h1>Feliz Navidad</h1>
-    <p>Nuestro árbol de los recuerdos</p>
-    <button class="btn enter" id="enterBtn">Abrir el regalo 🎁</button>
-  </div>
-</div>
 <canvas id="snow"></canvas>
 <main>
   <header class="hero">
@@ -329,7 +321,7 @@ const VIDEO_ID = "m4qoDcs6YYo";
 const START_SEC = 12;
 const musicBtn = $("musicBtn");
 let yt = null, ytReady = false, playing = false, userPaused = false;
-let userEntered = false; /* la música solo puede sonar tras pulsar "Abrir el regalo" */
+let userEntered = true; /* sin panel de bienvenida: la música se intenta desde la carga y con cualquier gesto */
 function mark(){
   musicBtn.classList.toggle("playing", playing);
   musicBtn.textContent = playing ? "🔇" : "🎵";
@@ -367,12 +359,6 @@ function kick(){ if (userPaused || playing || !ytReady || !userEntered) return; 
 ["pointerdown","touchstart","scroll","keydown"].forEach(ev => window.addEventListener(ev, kick, { passive: true }));
 /* Reintento suave cada 3 s una vez dentro, por si el navegador bloqueó el primer intento */
 setInterval(() => { if (userEntered && !playing && !userPaused && ytReady) startMusic(); }, 3000);
-/* Panel de bienvenida: al entrar se desvanece y arranca la canción (gesto real = permitido) */
-$("enterBtn").onclick = () => {
-  userEntered = true;
-  $("splash").classList.add("hidden");
-  startMusic();
-};
 musicBtn.onclick = () => {
   if (!ytReady) { musicBtn.textContent = "⏳"; return; }
   if (playing) { userPaused = true; yt.pauseVideo(); }
